@@ -3,8 +3,8 @@
   "gd": { "android": "2.2091" },
   "id": "android.lite-optimizer",
   "name": "Lite Optimizer",
-  "version": "v1.7.0",
-  "developer": "nikiaa",
+  "version": "v1.9.0",
+  "developer": "Nikiaa & Claude",
   "description": "Performance tweaks, overdraw view and move counter for Android.",
   "settings": {
     "disable-particles": {
@@ -40,17 +40,65 @@
       "description": "Hides duplicate decoration objects stacked exactly on top of each other. Applies on level load.",
       "default": false
     },
+    "repeat-deco-limit": {
+      "type": "int",
+      "name": "Repeated Deco Limit (0 = off)",
+      "description": "Max copies of the same decoration shown per area. Extra copies are hidden. Reopen the level after changing.",
+      "default": 0,
+      "min": 0,
+      "max": 100,
+      "control": {
+        "input": true,
+        "slider": true
+      }
+    },
+    "repeat-deco-area": {
+      "type": "int",
+      "name": "Repeated Deco Area Size",
+      "description": "Size in units of each area the limit applies to. Smaller areas are stricter.",
+      "default": 300,
+      "min": 50,
+      "max": 2000,
+      "control": {
+        "input": true,
+        "slider": true
+      }
+    },
     "disable-object-animations": {
       "type": "bool",
       "name": "Disable Object Animations",
       "description": "Stops synced and action-based object animations (orbs, electricity, exploding deco). Reopen the level after changing.",
       "default": false
     },
+    "hide-high-detail": {
+      "type": "bool",
+      "name": "Hide High Detail Objects",
+      "description": "Hides decoration objects the level creator marked as high detail (like Low Detail Mode). Gameplay objects are never touched.",
+      "default": false
+    },
+    "hide-glow": {
+      "type": "bool",
+      "name": "Hide Object Glow",
+      "description": "Hides the glow sprite on objects to reduce overdraw.",
+      "default": false
+    },
     "cull-hidden-deco": {
       "type": "bool",
       "name": "Cull Offscreen/Transparent Decorations",
-      "description": "Hides decoration objects that are off-screen or fully transparent so the GPU skips them. Gameplay objects are never touched.",
+      "description": "Hides decoration objects far outside the camera or fully transparent. Checked every 3rd frame.",
       "default": false
+    },
+    "cull-margin": {
+      "type": "int",
+      "name": "Cull Margin",
+      "description": "Extra space around the screen (in units) where decorations stay visible. Higher is safer, lower culls more.",
+      "default": 300,
+      "min": 100,
+      "max": 2000,
+      "control": {
+        "input": true,
+        "slider": true
+      }
     }
   }
 }
