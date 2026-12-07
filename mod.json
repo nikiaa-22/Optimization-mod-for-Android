@@ -3,7 +3,7 @@
   "gd": { "android": "2.2091" },
   "id": "android.lite-optimizer",
   "name": "Lite Optimizer",
-  "version": "v1.3.0",
+  "version": "v1.4.0",
   "developer": "nikiaa",
   "description": "Performance tweaks, overdraw view and move counter for Android.",
   "settings": {
@@ -38,6 +38,12 @@
       "type": "bool",
       "name": "Hide Stacked Decorations",
       "description": "Hides duplicate decoration objects stacked exactly on top of each other. Applies on level load.",
+      "default": false
+    },
+    "disable-object-animations": {
+      "type": "bool",
+      "name": "Disable Object Animations",
+      "description": "Stops animation actions on level objects. Some objects may still animate. Reopen the level after changing.",
       "default": false
     }
   }
