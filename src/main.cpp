@@ -2,13 +2,14 @@
 #include <Geode/modify/CCParticleSystem.hpp>
 #include <Geode/modify/CCSprite.hpp>
 #include <Geode/modify/PlayLayer.hpp>
+#include <string>
 
 using namespace geode::prelude;
 
 static bool g_noParticles = true;
 static bool g_overdraw = false;
 
-$execute {
+$on_mod(Loaded) {
     g_noParticles = Mod::get()->getSettingValue<bool>("disable-particles");
     g_overdraw = Mod::get()->getSettingValue<bool>("overdraw-view");
 
@@ -36,8 +37,11 @@ class $modify(OverdrawSprite, CCSprite) {
             CCSprite::draw();
             return;
         }
-        auto old = this->getBlendFunc();
-        this->setBlendFunc({ GL_ONE, GL_ONE });
+        ccBlendFunc old = this->getBlendFunc();
+        ccBlendFunc add;
+        add.src = GL_ONE;
+        add.dst = GL_ONE;
+        this->setBlendFunc(add);
         CCSprite::draw();
         this->setBlendFunc(old);
     }
@@ -56,27 +60,26 @@ class $modify(OptPlayLayer, PlayLayer) {
             m_groundLayer->setVisible(false);
         }
 
-        if (mod->getSettingValue<bool>("move-counter") && m_objects && m_uiLayer) {
+        if (mod->getSettingValue<bool>("move-counter") && m_objects) {
             int total = m_objects->count();
             int moves = 0;
 
-            CCObject* it = nullptr;
-            CCARRAY_FOREACH(m_objects, it) {
-                auto obj = static_cast<GameObject*>(it);
+            for (int i = 0; i < total; i++) {
+                auto obj = static_cast<GameObject*>(m_objects->objectAtIndex(i));
                 if (obj && obj->m_objectID == 901) {
                     moves++;
                 }
             }
 
-            auto label = CCLabelBMFont::create(
-                fmt::format("Objects: {} | Move triggers: {}", total, moves).c_str(),
-                "bigFont.fnt"
-            );
+            std::string text = "Objects: " + std::to_string(total)
+                + " | Move triggers: " + std::to_string(moves);
+
+            auto label = CCLabelBMFont::create(text.c_str(), "bigFont.fnt");
             label->setScale(0.35f);
             auto winSize = CCDirector::get()->getWinSize();
             label->setPosition({ winSize.width / 2, winSize.height - 12.f });
             label->setOpacity(150);
-            m_uiLayer->addChild(label, 100);
+            this->addChild(label, 100);
         }
     }
 };
