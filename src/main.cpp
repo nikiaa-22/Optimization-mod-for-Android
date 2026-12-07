@@ -1,7 +1,7 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/CCParticleSystem.hpp>
-#include <Geode/modify/CCParticleSystemQuad.hpp>
 #include <Geode/modify/CCSprite.hpp>
+#include <Geode/modify/CCNode.hpp>
 #include <Geode/modify/PlayLayer.hpp>
 #include <string>
 #include <unordered_set>
@@ -10,10 +10,12 @@ using namespace geode::prelude;
 
 static bool g_noParticles = true;
 static bool g_overdraw = false;
+static bool g_noAnimations = false;
 
 $on_mod(Loaded) {
     g_noParticles = Mod::get()->getSettingValue<bool>("disable-particles");
     g_overdraw = Mod::get()->getSettingValue<bool>("overdraw-view");
+    g_noAnimations = Mod::get()->getSettingValue<bool>("disable-object-animations");
 
     listenForSettingChanges<bool>("disable-particles", [](bool v) {
         g_noParticles = v;
@@ -21,23 +23,35 @@ $on_mod(Loaded) {
     listenForSettingChanges<bool>("overdraw-view", [](bool v) {
         g_overdraw = v;
     });
+    listenForSettingChanges<bool>("disable-object-animations", [](bool v) {
+        g_noAnimations = v;
+    });
+}
+
+static bool isInsideGameObject(CCNode* node) {
+    for (CCNode* n = node; n != nullptr; n = n->getParent()) {
+        if (typeinfo_cast<GameObject*>(n)) return true;
+    }
+    return false;
+}
+
+static void stopActionsRecursive(CCNode* node) {
+    if (!node) return;
+    node->stopAllActions();
+    auto children = node->getChildren();
+    if (!children) return;
+    for (auto child : CCArrayExt<CCNode*>(children)) {
+        stopActionsRecursive(child);
+    }
 }
 
 class $modify(OptParticleSystem, CCParticleSystem) {
     void update(float dt) {
         if (g_noParticles) {
-            this->stopSystem();
             this->setVisible(false);
             return;
         }
         CCParticleSystem::update(dt);
-    }
-};
-
-class $modify(OptParticleSystemQuad, CCParticleSystemQuad) {
-    void draw() {
-        if (g_noParticles) return;
-        CCParticleSystemQuad::draw();
     }
 };
 
@@ -54,6 +68,15 @@ class $modify(OverdrawSprite, CCSprite) {
         this->setBlendFunc(add);
         CCSprite::draw();
         this->setBlendFunc(old);
+    }
+};
+
+class $modify(OptNode, CCNode) {
+    CCAction* runAction(CCAction* action) {
+        if (g_noAnimations && isInsideGameObject(this)) {
+            return action;
+        }
+        return CCNode::runAction(action);
     }
 };
 
@@ -114,6 +137,14 @@ class $modify(OptPlayLayer, PlayLayer) {
                 if (!seen.insert(key).second) {
                     obj->setVisible(false);
                 }
+            }
+        }
+
+        if (mod->getSettingValue<bool>("disable-object-animations") && m_objects) {
+            int count = m_objects->count();
+            for (int i = 0; i < count; i++) {
+                auto obj = static_cast<GameObject*>(m_objects->objectAtIndex(i));
+                if (obj) stopActionsRecursive(obj);
             }
         }
     }
