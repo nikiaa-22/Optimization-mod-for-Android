@@ -1,0 +1,38 @@
+{
+  "geode": "4.0.0",
+  "gd": { "android": "2.2074" },
+  "id": "yourname.lite-optimizer",
+  "name": "Lite Optimizer",
+  "version": "v1.1.0",
+  "developer": "yourname",
+  "description": "Performance tweaks, overdraw view and move counter for Android.",
+  "settings": {
+    "disable-particles": {
+      "type": "bool",
+      "name": "Disable Particles",
+      "default": true
+    },
+    "hide-background": {
+      "type": "bool",
+      "name": "Hide Background In Levels",
+      "default": false
+    },
+    "hide-ground": {
+      "type": "bool",
+      "name": "Hide Ground In Levels",
+      "default": false
+    },
+    "overdraw-view": {
+      "type": "bool",
+      "name": "Overdraw View",
+      "description": "Additive blending on all sprites. Brighter areas = more overdraw.",
+      "default": false
+    },
+    "move-counter": {
+      "type": "bool",
+      "name": "Move Counter",
+      "description": "Shows object count and move trigger count in levels.",
+      "default": false
+    }
+  }
+}
