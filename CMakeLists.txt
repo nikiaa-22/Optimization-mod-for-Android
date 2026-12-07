@@ -5,8 +5,6 @@ set(CMAKE_OSX_DEPLOYMENT_TARGET "10.13" CACHE STRING "" FORCE)
 
 project(LiteOptimizer VERSION 1.0.0)
 
-add_compile_definitions(FMT_USE_CONSTEVAL=0)
-
 add_library(${PROJECT_NAME} SHARED src/main.cpp)
 
 if (NOT DEFINED ENV{GEODE_SDK})
