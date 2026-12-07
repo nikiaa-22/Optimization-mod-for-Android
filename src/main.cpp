@@ -2,28 +2,22 @@
 #include <Geode/modify/CCParticleSystem.hpp>
 #include <Geode/modify/CCSprite.hpp>
 #include <Geode/modify/PlayLayer.hpp>
-#include <Geode/modify/GJBaseGameLayer.hpp>
 #include <string>
 
 using namespace geode::prelude;
 
 static bool g_noParticles = true;
 static bool g_overdraw = false;
-static bool g_throttle = false;
 
 $on_mod(Loaded) {
     g_noParticles = Mod::get()->getSettingValue<bool>("disable-particles");
     g_overdraw = Mod::get()->getSettingValue<bool>("overdraw-view");
-    g_throttle = Mod::get()->getSettingValue<bool>("throttle-visibility");
 
     listenForSettingChanges<bool>("disable-particles", [](bool v) {
         g_noParticles = v;
     });
     listenForSettingChanges<bool>("overdraw-view", [](bool v) {
         g_overdraw = v;
-    });
-    listenForSettingChanges<bool>("throttle-visibility", [](bool v) {
-        g_throttle = v;
     });
 }
 
@@ -50,17 +44,6 @@ class $modify(OverdrawSprite, CCSprite) {
         this->setBlendFunc(add);
         CCSprite::draw();
         this->setBlendFunc(old);
-    }
-};
-
-class $modify(OptBaseGameLayer, GJBaseGameLayer) {
-    void updateVisibility(float dt) {
-        if (g_throttle) {
-            static int frame = 0;
-            frame++;
-            if (frame % 2 != 0) return;
-        }
-        GJBaseGameLayer::updateVisibility(dt);
     }
 };
 
