@@ -6,9 +6,12 @@
 #include <Geode/modify/ParticleGameObject.hpp>
 #include <Geode/modify/SpecialAnimGameObject.hpp>
 #include <Geode/modify/PlayLayer.hpp>
-#include <algorithm>
+#include <cmath>
+#include <cstdint>
 #include <string>
+#include <unordered_map>
 #include <unordered_set>
+#include <vector>
 
 using namespace geode::prelude;
 
@@ -16,12 +19,19 @@ static bool g_noParticles = true;
 static bool g_overdraw = false;
 static bool g_noAnimations = false;
 static bool g_cull = false;
+static bool g_hideHighDetail = false;
+static bool g_hideGlow = false;
+static float g_cullMargin = 300.f;
 
 $on_mod(Loaded) {
-    g_noParticles = Mod::get()->getSettingValue<bool>("disable-particles");
-    g_overdraw = Mod::get()->getSettingValue<bool>("overdraw-view");
-    g_noAnimations = Mod::get()->getSettingValue<bool>("disable-object-animations");
-    g_cull = Mod::get()->getSettingValue<bool>("cull-hidden-deco");
+    auto mod = Mod::get();
+    g_noParticles = mod->getSettingValue<bool>("disable-particles");
+    g_overdraw = mod->getSettingValue<bool>("overdraw-view");
+    g_noAnimations = mod->getSettingValue<bool>("disable-object-animations");
+    g_cull = mod->getSettingValue<bool>("cull-hidden-deco");
+    g_hideHighDetail = mod->getSettingValue<bool>("hide-high-detail");
+    g_hideGlow = mod->getSettingValue<bool>("hide-glow");
+    g_cullMargin = static_cast<float>(mod->getSettingValue<int64_t>("cull-margin"));
 
     listenForSettingChanges<bool>("disable-particles", [](bool v) {
         g_noParticles = v;
@@ -34,6 +44,15 @@ $on_mod(Loaded) {
     });
     listenForSettingChanges<bool>("cull-hidden-deco", [](bool v) {
         g_cull = v;
+    });
+    listenForSettingChanges<bool>("hide-high-detail", [](bool v) {
+        g_hideHighDetail = v;
+    });
+    listenForSettingChanges<bool>("hide-glow", [](bool v) {
+        g_hideGlow = v;
+    });
+    listenForSettingChanges<int64_t>("cull-margin", [](int64_t v) {
+        g_cullMargin = static_cast<float>(v);
     });
 }
 
@@ -124,46 +143,74 @@ class $modify(OptSpecialAnimObject, SpecialAnimGameObject) {
 
 class $modify(OptPlayLayer, PlayLayer) {
     struct Fields {
+        std::vector<GameObject*> decoration;
+        std::vector<GameObject*> highDetail;
+        std::vector<GameObject*> glow;
+        std::vector<GameObject*> limited;
         std::unordered_set<GameObject*> culled;
+        int frame = 0;
     };
 
     void postUpdate(float dt) {
         PlayLayer::postUpdate(dt);
 
-        if (!g_cull || !m_objects) return;
+        auto fields = m_fields.self();
+        bool hasLimited = !fields->limited.empty();
 
-        auto winSize = CCDirector::get()->getWinSize();
-        auto& culled = m_fields->culled;
-        int count = m_objects->count();
+        if (!g_cull && !g_hideHighDetail && !g_hideGlow && !hasLimited) return;
 
-        for (int i = 0; i < count; i++) {
-            auto obj = static_cast<GameObject*>(m_objects->objectAtIndex(i));
-            if (!obj) continue;
-            if (obj->m_objectType != GameObjectType::Decoration) continue;
+        fields->frame++;
+        if (fields->frame % 3 != 0) return;
 
-            auto parent = obj->getParent();
-            if (!parent) continue;
+        // Repeated deco over the limit: keep them hidden.
+        if (hasLimited) {
+            for (auto obj : fields->limited) {
+                if (obj->isVisible()) obj->setVisible(false);
+            }
+        }
 
-            CCPoint wp = parent->convertToWorldSpace(obj->getPosition());
-            auto size = obj->getContentSize();
-            float reach = std::max(
-                size.width * std::abs(obj->getScaleX()),
-                size.height * std::abs(obj->getScaleY())
-            ) * 0.5f + 40.f;
+        // High detail decoration: hide, re-hide if GD shows it again.
+        if (g_hideHighDetail) {
+            for (auto obj : fields->highDetail) {
+                if (obj->isVisible()) obj->setVisible(false);
+            }
+        }
 
-            bool offscreen =
-                wp.x < -reach || wp.x > winSize.width + reach ||
-                wp.y < -reach || wp.y > winSize.height + reach;
-            bool transparent = obj->getOpacity() == 0;
-
-            if (offscreen || transparent) {
-                if (obj->isVisible()) {
-                    obj->setVisible(false);
-                    culled.insert(obj);
+        // Glow sprites.
+        if (g_hideGlow) {
+            for (auto obj : fields->glow) {
+                if (obj->m_glowSprite && obj->m_glowSprite->isVisible()) {
+                    obj->m_glowSprite->setVisible(false);
                 }
-            } else if (culled.count(obj)) {
-                obj->setVisible(true);
-                culled.erase(obj);
+            }
+        }
+
+        // Cheap camera-rect culling in object layer space (no matrix math per object).
+        if (g_cull && m_objectLayer && std::abs(m_objectLayer->getRotation()) < 0.5f) {
+            auto winSize = CCDirector::get()->getWinSize();
+            CCPoint lp = m_objectLayer->getPosition();
+            float s = m_objectLayer->getScale();
+            if (s < 0.01f) s = 1.f;
+
+            float minX = (-lp.x) / s - g_cullMargin;
+            float maxX = (winSize.width - lp.x) / s + g_cullMargin;
+            float minY = (-lp.y) / s - g_cullMargin;
+            float maxY = (winSize.height - lp.y) / s + g_cullMargin;
+
+            for (auto obj : fields->decoration) {
+                CCPoint p = obj->getPosition();
+                bool offscreen = p.x < minX || p.x > maxX || p.y < minY || p.y > maxY;
+                bool transparent = obj->getOpacity() == 0;
+
+                if (offscreen || transparent) {
+                    if (obj->isVisible()) {
+                        obj->setVisible(false);
+                        fields->culled.insert(obj);
+                    }
+                } else if (!fields->culled.empty() && fields->culled.count(obj)) {
+                    obj->setVisible(true);
+                    fields->culled.erase(obj);
+                }
             }
         }
     }
@@ -172,6 +219,7 @@ class $modify(OptPlayLayer, PlayLayer) {
         PlayLayer::setupHasCompleted();
 
         auto mod = Mod::get();
+        auto fields = m_fields.self();
 
         if (mod->getSettingValue<bool>("hide-background") && m_background) {
             m_background->setVisible(false);
@@ -223,6 +271,61 @@ class $modify(OptPlayLayer, PlayLayer) {
 
                 if (!seen.insert(key).second) {
                     obj->setVisible(false);
+                }
+            }
+        }
+
+        // Repeated deco limit: per object ID, per area, keep the first N and hide the rest.
+        std::unordered_set<GameObject*> limitedSet;
+        int limit = static_cast<int>(mod->getSettingValue<int64_t>("repeat-deco-limit"));
+        if (limit > 0 && m_objects) {
+            float area = static_cast<float>(mod->getSettingValue<int64_t>("repeat-deco-area"));
+            if (area < 50.f) area = 50.f;
+
+            std::unordered_map<uint64_t, int> counts;
+            int count = m_objects->count();
+
+            for (int i = 0; i < count; i++) {
+                auto obj = static_cast<GameObject*>(m_objects->objectAtIndex(i));
+                if (!obj) continue;
+                if (obj->m_objectType != GameObjectType::Decoration) continue;
+                if (obj->m_groups) continue;
+
+                auto pos = obj->getPosition();
+                int cx = static_cast<int>(std::floor(pos.x / area));
+                int cy = static_cast<int>(std::floor(pos.y / area));
+
+                uint64_t key =
+                    (static_cast<uint64_t>(static_cast<uint32_t>(obj->m_objectID)) << 44) ^
+                    (static_cast<uint64_t>(static_cast<uint32_t>(cx) & 0x3FFFFF) << 22) ^
+                    static_cast<uint64_t>(static_cast<uint32_t>(cy) & 0x3FFFFF);
+
+                int n = ++counts[key];
+                if (n > limit) {
+                    obj->setVisible(false);
+                    fields->limited.push_back(obj);
+                    limitedSet.insert(obj);
+                }
+            }
+        }
+
+        // Build object lists once so the per-frame work stays cheap.
+        if (m_objects) {
+            int count = m_objects->count();
+            for (int i = 0; i < count; i++) {
+                auto obj = static_cast<GameObject*>(m_objects->objectAtIndex(i));
+                if (!obj) continue;
+
+                if (obj->m_objectType == GameObjectType::Decoration &&
+                    !limitedSet.count(obj)) {
+                    if (obj->m_isHighDetail) {
+                        fields->highDetail.push_back(obj);
+                    } else {
+                        fields->decoration.push_back(obj);
+                    }
+                }
+                if (obj->m_glowSprite) {
+                    fields->glow.push_back(obj);
                 }
             }
         }
