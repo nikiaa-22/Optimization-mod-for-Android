@@ -1,5 +1,6 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/CCParticleSystem.hpp>
+#include <Geode/modify/CCParticleSystemQuad.hpp>
 #include <Geode/modify/CCSprite.hpp>
 #include <Geode/modify/PlayLayer.hpp>
 #include <string>
@@ -25,10 +26,18 @@ $on_mod(Loaded) {
 class $modify(OptParticleSystem, CCParticleSystem) {
     void update(float dt) {
         if (g_noParticles) {
+            this->stopSystem();
             this->setVisible(false);
             return;
         }
         CCParticleSystem::update(dt);
+    }
+};
+
+class $modify(OptParticleSystemQuad, CCParticleSystemQuad) {
+    void draw() {
+        if (g_noParticles) return;
+        CCParticleSystemQuad::draw();
     }
 };
 
