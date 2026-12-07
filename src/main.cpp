@@ -11,11 +11,13 @@ using namespace geode::prelude;
 static bool g_noParticles = true;
 static bool g_overdraw = false;
 static bool g_noAnimations = false;
+static bool g_instantAnimations = false;
 
 $on_mod(Loaded) {
     g_noParticles = Mod::get()->getSettingValue<bool>("disable-particles");
     g_overdraw = Mod::get()->getSettingValue<bool>("overdraw-view");
     g_noAnimations = Mod::get()->getSettingValue<bool>("disable-object-animations");
+    g_instantAnimations = Mod::get()->getSettingValue<bool>("instant-animations");
 
     listenForSettingChanges<bool>("disable-particles", [](bool v) {
         g_noParticles = v;
@@ -25,6 +27,9 @@ $on_mod(Loaded) {
     });
     listenForSettingChanges<bool>("disable-object-animations", [](bool v) {
         g_noAnimations = v;
+    });
+    listenForSettingChanges<bool>("instant-animations", [](bool v) {
+        g_instantAnimations = v;
     });
 }
 
@@ -73,10 +78,20 @@ class $modify(OverdrawSprite, CCSprite) {
 
 class $modify(OptNode, CCNode) {
     CCAction* runAction(CCAction* action) {
-        if (g_noAnimations && isInsideGameObject(this)) {
+        if (!g_noAnimations || !isInsideGameObject(this)) {
+            return CCNode::runAction(action);
+        }
+
+        if (!g_instantAnimations) {
             return action;
         }
-        return CCNode::runAction(action);
+
+        auto result = CCNode::runAction(action);
+        if (auto interval = typeinfo_cast<CCActionInterval*>(action)) {
+            interval->step(0.f);
+            interval->step(1000000.f);
+        }
+        return result;
     }
 };
 
