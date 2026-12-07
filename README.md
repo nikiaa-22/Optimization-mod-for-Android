@@ -1,1 +1,10 @@
-<img width="80" height="80" alt="image" src="https://github.com/user-attachments/assets/ea5666e0-44c5-4c05-b395-41cb4f03be68" />
+<p align="center">
+  <a href="https://<p align="center">
+  <a href="https://geode-sdk.org">
+    <img src="https://github.com" alt="Geode SDK" width="60">
+  </a>
+</p>
+">
+    <img src="https://github.com" alt="Geode SDK" width="60">
+  </a>
+</p>
