@@ -3,7 +3,7 @@
   "gd": { "android": "2.2091" },
   "id": "yourname.lite-optimizer",
   "name": "Lite Optimizer",
-  "version": "v1.1.0",
+  "version": "v1.2.0",
   "developer": "yourname",
   "description": "Performance tweaks, overdraw view and move counter for Android.",
   "settings": {
@@ -32,6 +32,12 @@
       "type": "bool",
       "name": "Move Counter",
       "description": "Shows object count and move trigger count in levels.",
+      "default": false
+    },
+    "throttle-visibility": {
+      "type": "bool",
+      "name": "Throttle Visibility Updates",
+      "description": "Experimental. Runs the object visibility check every other frame to cut CPU load in busy sections.",
       "default": false
     }
   }
