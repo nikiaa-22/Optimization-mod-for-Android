@@ -1,1 +1,1 @@
-[![Lite Optimizer on Geode](https://shields.io)](https://github.com/nikiaa-22/Optimization-mod-for-Android)
+[![Geode SDK](https://github.com)](https://docs.geode-sdk.org/)
