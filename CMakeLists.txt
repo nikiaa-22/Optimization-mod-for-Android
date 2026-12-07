@@ -3,13 +3,13 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_OSX_DEPLOYMENT_TARGET "10.13" CACHE STRING "" FORCE)
 
-project(Dians Optimizer VERSION 1.0.0)
+project(LiteOptimizer VERSION 1.0.0)
 
-add_library(${Dians} SHARED src/main.cpp)
+add_library(${PROJECT_NAME} SHARED src/main.cpp)
 
 if (NOT DEFINED ENV{GEODE_SDK})
     message(FATAL_ERROR "Unable to find Geode SDK! Define GEODE_SDK env variable.")
 endif()
 
 add_subdirectory($ENV{GEODE_SDK} ${CMAKE_CURRENT_BINARY_DIR}/geode)
-setup_geode_mod(${Dians})
+setup_geode_mod(${PROJECT_NAME})
