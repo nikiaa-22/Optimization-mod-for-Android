@@ -3,9 +3,9 @@
   "gd": { "android": "2.2091" },
   "id": "android.lite-optimizer",
   "name": "Lite Optimizer",
-  "version": "v1.4.0",
+  "version": "v1.5.0",
   "developer": "nikiaa",
-  "description": "Performance tweaks, overdraw view and move counter for Android.",
+  "description": "Performance tweaks, overdraw view and move counter for Android but this can also work for Pc.",
   "settings": {
     "disable-particles": {
       "type": "bool",
@@ -44,6 +44,12 @@
       "type": "bool",
       "name": "Disable Object Animations",
       "description": "Stops animation actions on level objects. Some objects may still animate. Reopen the level after changing.",
+      "default": false
+    },
+    "instant-animations": {
+      "type": "bool",
+      "name": "Finish Animations Instantly",
+      "description": "Used with Disable Object Animations. Animations jump to their end state instead of being skipped.",
       "default": false
     }
   }
