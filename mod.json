@@ -1,11 +1,11 @@
 {
   "geode": "6.1.0",
   "gd": { "android": "2.2091" },
-  "id": "android.lite-optimizer",
+  "id": "yourname.lite-optimizer",
   "name": "Lite Optimizer",
-  "version": "v1.5.0",
-  "developer": "nikiaa",
-  "description": "Performance tweaks, overdraw view and move counter for Android but this can also work for Pc.",
+  "version": "v1.7.0",
+  "developer": "yourname",
+  "description": "Performance tweaks, overdraw view and move counter for Android.",
   "settings": {
     "disable-particles": {
       "type": "bool",
@@ -43,13 +43,13 @@
     "disable-object-animations": {
       "type": "bool",
       "name": "Disable Object Animations",
-      "description": "Stops animation actions on level objects. Some objects may still animate. Reopen the level after changing.",
+      "description": "Stops synced and action-based object animations (orbs, electricity, exploding deco). Reopen the level after changing.",
       "default": false
     },
-    "instant-animations": {
+    "cull-hidden-deco": {
       "type": "bool",
-      "name": "Finish Animations Instantly",
-      "description": "Used with Disable Object Animations. Animations jump to their end state instead of being skipped.",
+      "name": "Cull Offscreen/Transparent Decorations",
+      "description": "Hides decoration objects that are off-screen or fully transparent so the GPU skips them. Gameplay objects are never touched.",
       "default": false
     }
   }
