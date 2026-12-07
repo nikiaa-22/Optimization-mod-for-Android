@@ -2,7 +2,11 @@
 #include <Geode/modify/CCParticleSystem.hpp>
 #include <Geode/modify/CCSprite.hpp>
 #include <Geode/modify/CCNode.hpp>
+#include <Geode/modify/EnhancedGameObject.hpp>
+#include <Geode/modify/ParticleGameObject.hpp>
+#include <Geode/modify/SpecialAnimGameObject.hpp>
 #include <Geode/modify/PlayLayer.hpp>
+#include <algorithm>
 #include <string>
 #include <unordered_set>
 
@@ -11,13 +15,13 @@ using namespace geode::prelude;
 static bool g_noParticles = true;
 static bool g_overdraw = false;
 static bool g_noAnimations = false;
-static bool g_instantAnimations = false;
+static bool g_cull = false;
 
 $on_mod(Loaded) {
     g_noParticles = Mod::get()->getSettingValue<bool>("disable-particles");
     g_overdraw = Mod::get()->getSettingValue<bool>("overdraw-view");
     g_noAnimations = Mod::get()->getSettingValue<bool>("disable-object-animations");
-    g_instantAnimations = Mod::get()->getSettingValue<bool>("instant-animations");
+    g_cull = Mod::get()->getSettingValue<bool>("cull-hidden-deco");
 
     listenForSettingChanges<bool>("disable-particles", [](bool v) {
         g_noParticles = v;
@@ -28,8 +32,8 @@ $on_mod(Loaded) {
     listenForSettingChanges<bool>("disable-object-animations", [](bool v) {
         g_noAnimations = v;
     });
-    listenForSettingChanges<bool>("instant-animations", [](bool v) {
-        g_instantAnimations = v;
+    listenForSettingChanges<bool>("cull-hidden-deco", [](bool v) {
+        g_cull = v;
     });
 }
 
@@ -38,16 +42,6 @@ static bool isInsideGameObject(CCNode* node) {
         if (typeinfo_cast<GameObject*>(n)) return true;
     }
     return false;
-}
-
-static void stopActionsRecursive(CCNode* node) {
-    if (!node) return;
-    node->stopAllActions();
-    auto children = node->getChildren();
-    if (!children) return;
-    for (auto child : CCArrayExt<CCNode*>(children)) {
-        stopActionsRecursive(child);
-    }
 }
 
 class $modify(OptParticleSystem, CCParticleSystem) {
@@ -82,7 +76,8 @@ class $modify(OptNode, CCNode) {
             return CCNode::runAction(action);
         }
 
-        if (!g_instantAnimations) {
+        // Looping actions never finish, so skip them entirely.
+        if (typeinfo_cast<CCRepeatForever*>(action)) {
             return action;
         }
 
@@ -95,7 +90,84 @@ class $modify(OptNode, CCNode) {
     }
 };
 
+// GD's own synced animations (orbs, electricity, exploding deco, etc.)
+class $modify(OptEnhancedObject, EnhancedGameObject) {
+    void updateSyncedAnimation(float totalTime, int frameIndex) {
+        if (g_noAnimations) return;
+        EnhancedGameObject::updateSyncedAnimation(totalTime, frameIndex);
+    }
+
+    void updateAnimateOnTrigger(bool animate) {
+        if (g_noAnimations && animate) return;
+        EnhancedGameObject::updateAnimateOnTrigger(animate);
+    }
+};
+
+class $modify(OptParticleObject, ParticleGameObject) {
+    void updateSyncedAnimation(float totalTime, int frameIndex) {
+        if (g_noAnimations) return;
+        ParticleGameObject::updateSyncedAnimation(totalTime, frameIndex);
+    }
+
+    void updateAnimateOnTrigger(bool animate) {
+        if (g_noAnimations && animate) return;
+        ParticleGameObject::updateAnimateOnTrigger(animate);
+    }
+};
+
+class $modify(OptSpecialAnimObject, SpecialAnimGameObject) {
+    void updateSyncedAnimation(float totalTime, int frameIndex) {
+        if (g_noAnimations) return;
+        SpecialAnimGameObject::updateSyncedAnimation(totalTime, frameIndex);
+    }
+};
+
 class $modify(OptPlayLayer, PlayLayer) {
+    struct Fields {
+        std::unordered_set<GameObject*> culled;
+    };
+
+    void postUpdate(float dt) {
+        PlayLayer::postUpdate(dt);
+
+        if (!g_cull || !m_objects) return;
+
+        auto winSize = CCDirector::get()->getWinSize();
+        auto& culled = m_fields->culled;
+        int count = m_objects->count();
+
+        for (int i = 0; i < count; i++) {
+            auto obj = static_cast<GameObject*>(m_objects->objectAtIndex(i));
+            if (!obj) continue;
+            if (obj->m_objectType != GameObjectType::Decoration) continue;
+
+            auto parent = obj->getParent();
+            if (!parent) continue;
+
+            CCPoint wp = parent->convertToWorldSpace(obj->getPosition());
+            auto size = obj->getContentSize();
+            float reach = std::max(
+                size.width * std::abs(obj->getScaleX()),
+                size.height * std::abs(obj->getScaleY())
+            ) * 0.5f + 40.f;
+
+            bool offscreen =
+                wp.x < -reach || wp.x > winSize.width + reach ||
+                wp.y < -reach || wp.y > winSize.height + reach;
+            bool transparent = obj->getOpacity() == 0;
+
+            if (offscreen || transparent) {
+                if (obj->isVisible()) {
+                    obj->setVisible(false);
+                    culled.insert(obj);
+                }
+            } else if (culled.count(obj)) {
+                obj->setVisible(true);
+                culled.erase(obj);
+            }
+        }
+    }
+
     void setupHasCompleted() {
         PlayLayer::setupHasCompleted();
 
@@ -152,14 +224,6 @@ class $modify(OptPlayLayer, PlayLayer) {
                 if (!seen.insert(key).second) {
                     obj->setVisible(false);
                 }
-            }
-        }
-
-        if (mod->getSettingValue<bool>("disable-object-animations") && m_objects) {
-            int count = m_objects->count();
-            for (int i = 0; i < count; i++) {
-                auto obj = static_cast<GameObject*>(m_objects->objectAtIndex(i));
-                if (obj) stopActionsRecursive(obj);
             }
         }
     }
