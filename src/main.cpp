@@ -3,6 +3,7 @@
 #include <Geode/modify/CCSprite.hpp>
 #include <Geode/modify/PlayLayer.hpp>
 #include <string>
+#include <unordered_set>
 
 using namespace geode::prelude;
 
@@ -80,6 +81,31 @@ class $modify(OptPlayLayer, PlayLayer) {
             label->setPosition({ winSize.width / 2, winSize.height - 12.f });
             label->setOpacity(150);
             this->addChild(label, 100);
+        }
+
+        if (mod->getSettingValue<bool>("hide-stacked-deco") && m_objects) {
+            std::unordered_set<std::string> seen;
+            int count = m_objects->count();
+
+            for (int i = 0; i < count; i++) {
+                auto obj = static_cast<GameObject*>(m_objects->objectAtIndex(i));
+                if (!obj) continue;
+                if (obj->m_objectType != GameObjectType::Decoration) continue;
+                if (obj->m_groups) continue;
+
+                auto pos = obj->getPosition();
+                std::string key =
+                    std::to_string(obj->m_objectID) + "|" +
+                    std::to_string(static_cast<int>(pos.x * 2.f)) + "|" +
+                    std::to_string(static_cast<int>(pos.y * 2.f)) + "|" +
+                    std::to_string(static_cast<int>(obj->getRotation())) + "|" +
+                    std::to_string(static_cast<int>(obj->getScaleX() * 100.f)) + "|" +
+                    std::to_string(static_cast<int>(obj->getScaleY() * 100.f));
+
+                if (!seen.insert(key).second) {
+                    obj->setVisible(false);
+                }
+            }
         }
     }
 };
