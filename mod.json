@@ -3,8 +3,8 @@
   "gd": { "android": "2.2091" },
   "id": "android.lite-optimizer",
   "name": "Lite Optimizer",
-  "version": "v1.2.1",
-  "developer": "nikiia",
+  "version": "v1.3.0",
+  "developer": "nikiaa",
   "description": "Performance tweaks, overdraw view and move counter for Android.",
   "settings": {
     "disable-particles": {
@@ -32,6 +32,12 @@
       "type": "bool",
       "name": "Move Counter",
       "description": "Shows object count and move trigger count in levels.",
+      "default": false
+    },
+    "hide-stacked-deco": {
+      "type": "bool",
+      "name": "Hide Stacked Decorations",
+      "description": "Hides duplicate decoration objects stacked exactly on top of each other. Applies on level load.",
       "default": false
     }
   }
