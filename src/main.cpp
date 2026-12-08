@@ -472,10 +472,8 @@ class $modify(OptNode, CCNode) {
         float oldSX = this->getScaleX();
         float oldSY = this->getScaleY();
 
-        s_rt->beginWithClear(
-            0.f, 0.f, 0.f, 1.f, 1.f, 0,
-            GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT
-        );
+        s_rt->begin();
+        s_rt->clear(0.f, 0.f, 0.f, 1.f);
 
         this->setScaleX(sx);
         this->setScaleY(sy);
