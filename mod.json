@@ -3,10 +3,28 @@
   "gd": { "android": "2.2091" },
   "id": "android.lite-optimizer",
   "name": "Lite Optimizer",
-  "version": "v1.9.0",
-  "developer": "Nikiaa & Claude",
-  "description": "Performance tweaks, overdraw view and move counter for Android.",
+  "version": "v2.0.0",
+  "developer": "nikiaa",
+  "description": "Performance tweaks for Geometry Dash on Android: culling, repeated deco limit, animation control, render scale and a floating bubble menu. Made by nikiaa with Claude (Anthropic).",
   "settings": {
+    "show-bubble": {
+      "type": "bool",
+      "name": "Show Floating Bubble",
+      "description": "Shows the draggable LO bubble that opens the quick menu.",
+      "default": true
+    },
+    "render-scale": {
+      "type": "int",
+      "name": "Render Scale (%)",
+      "description": "Experimental. Renders levels at a lower resolution and stretches it to the screen. 100 = off. Only applies inside levels.",
+      "default": 100,
+      "min": 25,
+      "max": 100,
+      "control": {
+        "input": true,
+        "slider": true
+      }
+    },
     "disable-particles": {
       "type": "bool",
       "name": "Disable Particles",
