@@ -1,3 +1,13 @@
+        auto director = CCDirector::get();
+        if (static_cast<CCNode*>(this) != static_cast<CCNode*>(director->getRunningScene())) {
+            CCNode::visit();
+            return;
+        }
+```[span_2](start_span)[span_2](end_span)
+
+### Updated `src/main.cpp`
+
+```cpp
 #include <Geode/Geode.hpp>
 #include <Geode/ui/Popup.hpp>
 #include <Geode/ui/OverlayManager.hpp>
@@ -432,7 +442,7 @@ class $modify(OptNode, CCNode) {
         }
 
         auto director = CCDirector::get();
-        if (this != director->getRunningScene()) {
+        if (static_cast<CCNode*>(this) != static_cast<CCNode*>(director->getRunningScene())) {
             CCNode::visit();
             return;
         }
@@ -716,3 +726,6 @@ class $modify(OptPlayLayer, PlayLayer) {
         }
     }
 };
+```[span_3](start_span)[span_3](end_span)
+
+Push this to your repository and check the workflow run—if another compiler error shows up, paste it here and we will tackle the next one.
