@@ -1,13 +1,3 @@
-        auto director = CCDirector::get();
-        if (static_cast<CCNode*>(this) != static_cast<CCNode*>(director->getRunningScene())) {
-            CCNode::visit();
-            return;
-        }
-```[span_2](start_span)[span_2](end_span)
-
-### Updated `src/main.cpp`
-
-```cpp
 #include <Geode/Geode.hpp>
 #include <Geode/ui/Popup.hpp>
 #include <Geode/ui/OverlayManager.hpp>
@@ -37,8 +27,6 @@ static bool g_hideHighDetail = false;
 static bool g_hideGlow = false;
 static float g_cullMargin = 300.f;
 static float g_renderScale = 1.f;
-
-// ---------------------------------------------------------------- settings
 
 $on_mod(Loaded) {
     auto mod = Mod::get();
@@ -88,8 +76,6 @@ static bool isInsideGameObject(CCNode* node) {
     }
     return false;
 }
-
-// ---------------------------------------------------------------- quick menu panel
 
 class LitePanel : public geode::Popup {
 public:
@@ -163,7 +149,6 @@ protected:
             this->addChild(label, 10);
         }
 
-        // Steppers
         this->addStepper(menu, "Render Scale", cy - 62.f, 1, 2, &m_scaleLabel);
         this->addStepper(menu, "Repeat Deco Limit", cy - 90.f, 3, 4, &m_limitLabel);
 
@@ -254,8 +239,6 @@ protected:
         this->refreshLabels();
     }
 };
-
-// ---------------------------------------------------------------- floating bubble
 
 class LiteBubble : public CCLayer {
 protected:
@@ -374,8 +357,6 @@ class $modify(OptMenuLayer, MenuLayer) {
     }
 };
 
-// ---------------------------------------------------------------- rendering hooks
-
 class $modify(OptParticleSystem, CCParticleSystem) {
     void update(float dt) {
         if (g_noParticles) {
@@ -421,7 +402,6 @@ class $modify(OptNode, CCNode) {
             return CCNode::runAction(action);
         }
 
-        // Looping actions never finish, so skip them entirely.
         if (typeinfo_cast<CCRepeatForever*>(action)) {
             return action;
         }
@@ -434,7 +414,6 @@ class $modify(OptNode, CCNode) {
         return result;
     }
 
-    // Render scale: draw the whole running scene into a smaller texture, then stretch it.
     void visit() {
         if (g_renderScale >= 0.99f && !s_rt) {
             CCNode::visit();
@@ -502,7 +481,6 @@ class $modify(OptNode, CCNode) {
     }
 };
 
-// GD's own synced animations (orbs, electricity, exploding deco, etc.)
 class $modify(OptEnhancedObject, EnhancedGameObject) {
     void updateSyncedAnimation(float totalTime, int frameIndex) {
         if (g_noAnimations) return;
@@ -534,8 +512,6 @@ class $modify(OptSpecialAnimObject, SpecialAnimGameObject) {
     }
 };
 
-// ---------------------------------------------------------------- level hooks
-
 class $modify(OptPlayLayer, PlayLayer) {
     struct Fields {
         std::vector<GameObject*> decoration;
@@ -557,21 +533,18 @@ class $modify(OptPlayLayer, PlayLayer) {
         fields->frame++;
         if (fields->frame % 3 != 0) return;
 
-        // Repeated deco over the limit: keep them hidden.
         if (hasLimited) {
             for (auto obj : fields->limited) {
                 if (obj->isVisible()) obj->setVisible(false);
             }
         }
 
-        // High detail decoration: hide, re-hide if GD shows it again.
         if (g_hideHighDetail) {
             for (auto obj : fields->highDetail) {
                 if (obj->isVisible()) obj->setVisible(false);
             }
         }
 
-        // Glow sprites.
         if (g_hideGlow) {
             for (auto obj : fields->glow) {
                 if (obj->m_glowSprite && obj->m_glowSprite->isVisible()) {
@@ -580,7 +553,6 @@ class $modify(OptPlayLayer, PlayLayer) {
             }
         }
 
-        // Cheap camera-rect culling in object layer space (no matrix math per object).
         if (g_cull && m_objectLayer && std::abs(m_objectLayer->getRotation()) < 0.5f) {
             auto winSize = CCDirector::get()->getWinSize();
             CCPoint lp = m_objectLayer->getPosition();
@@ -670,7 +642,6 @@ class $modify(OptPlayLayer, PlayLayer) {
             }
         }
 
-        // Repeated deco limit: per object ID, per area, keep the first N and hide the rest.
         std::unordered_set<GameObject*> limitedSet;
         int limit = static_cast<int>(mod->getSettingValue<int64_t>("repeat-deco-limit"));
         if (limit > 0 && m_objects) {
@@ -704,7 +675,6 @@ class $modify(OptPlayLayer, PlayLayer) {
             }
         }
 
-        // Build object lists once so the per-frame work stays cheap.
         if (m_objects) {
             int count = m_objects->count();
             for (int i = 0; i < count; i++) {
@@ -726,6 +696,3 @@ class $modify(OptPlayLayer, PlayLayer) {
         }
     }
 };
-```[span_3](start_span)[span_3](end_span)
-
-Push this to your repository and check the workflow run—if another compiler error shows up, paste it here and we will tackle the next one.
